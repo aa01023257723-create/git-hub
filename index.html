@@ -1,0 +1,2153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Smart Haptic PT — AI 3D 자세 코칭</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.min.css" />
+  <style>
+    :root {
+      --bg: #000000;
+      --card: #161618;
+      --card-2: #1f1f23;
+      --border: #2a2a2f;
+      --text: #ffffff;
+      --sub: #9a9aa3;
+      --muted: #6c6c75;
+      --red: #fa114f;
+      --lime: #a6ff00;
+      --cyan: #00f5ea;
+      --amber: #ffb800;
+      --radius: 20px;
+      --nav-h: 72px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100%;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 상단 헤더 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(0, 0, 0, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--sub);
+      letter-spacing: 0.2px;
+    }
+
+    .ble-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .ble-pill:active {
+      transform: scale(0.96);
+    }
+
+    .ble-pill.connected {
+      border-color: rgba(0, 245, 234, 0.55);
+      background: rgba(0, 245, 234, 0.12);
+      color: var(--cyan);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .ble-pill.connected .dot {
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    /* 메인 컨테이너 & 뷰 */
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 16px 0;
+    }
+
+    .view {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 섹션 헤더 */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin: 6px 2px 12px;
+    }
+
+    .sec-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .sec-meta {
+      font-size: 12px;
+      color: var(--sub);
+      font-weight: 600;
+    }
+
+    .sec-link {
+      background: none;
+      border: none;
+      color: var(--lime);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* 카드 공통 */
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+
+    /* 3중 활동 링 카드 */
+    .activity-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .activity-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .m-item .m-label {
+      font-size: 13px;
+      color: #d0d0d8;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .m-item .m-val {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.6px;
+      line-height: 1.1;
+    }
+
+    .m-item .m-unit {
+      font-size: 13px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    .c-red { color: var(--red); }
+    .c-lime { color: var(--lime); }
+    .c-cyan { color: var(--cyan); }
+    .c-amber { color: var(--amber); }
+
+    .ring-wrap {
+      width: 138px;
+      height: 138px;
+      flex-shrink: 0;
+    }
+
+    .ring-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke-width: 14;
+      opacity: 0.22;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke-width: 14;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 2열 KPI 타일 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-tile {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 124px;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      color: #d6d6de;
+    }
+
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.7px;
+      margin: 8px 0 6px;
+      line-height: 1.1;
+    }
+
+    .kpi-val small {
+      font-size: 13px;
+      font-weight: 700;
+      margin-left: 2px;
+    }
+
+    .kpi-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--sub);
+    }
+
+    .sensor-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--sub);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sensor-btn.active {
+      border-color: rgba(0, 245, 234, 0.45);
+      background: rgba(0, 245, 234, 0.14);
+      color: var(--cyan);
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .sensor-btn.active .pulse-dot {
+      background: var(--cyan);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(1.35); }
+    }
+
+    /* 대형 CTA 버튼 */
+    .cta-btn {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 16px;
+      background: var(--lime);
+      color: #000000;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+
+    .cta-btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-dark {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-dark:active {
+      opacity: 0.85;
+    }
+
+    /* 운동 기록 리스트 */
+    .workout-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .workout-item {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .workout-item:active {
+      background: var(--card-2);
+    }
+
+    .w-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .w-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(166, 255, 0, 0.14);
+      color: var(--lime);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .w-name {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+
+    .w-kcal {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--lime);
+      letter-spacing: -0.5px;
+    }
+
+    .w-kcal small {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .w-right {
+      text-align: right;
+      font-size: 12px;
+      color: var(--sub);
+      line-height: 1.5;
+    }
+
+    .empty-box {
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      padding: 26px 18px;
+      text-align: center;
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* 코칭 화면 */
+    .ex-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ex-tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--sub);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ex-tab.active {
+      background: var(--lime);
+      border-color: var(--lime);
+      color: #000;
+    }
+
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      background: #0b0b0d;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .cam-stage video,
+    .cam-stage canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cam-stage.mirror video,
+    .cam-stage.mirror canvas {
+      transform: scaleX(-1);
+    }
+
+    .cam-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .cam-badge {
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .cam-badge.warn {
+      background: rgba(250, 17, 79, 0.86);
+      border-color: var(--red);
+    }
+
+    .cam-badge.good {
+      background: rgba(166, 255, 0, 0.22);
+      border-color: var(--lime);
+      color: var(--lime);
+    }
+
+    .cam-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.6;
+      z-index: 2;
+    }
+
+    .calib-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      text-align: center;
+    }
+
+    .calib-overlay.show {
+      display: flex;
+    }
+
+    .calib-num {
+      font-size: 68px;
+      font-weight: 900;
+      color: var(--lime);
+      line-height: 1;
+      margin-bottom: 10px;
+    }
+
+    .feedback-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 6;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .coach-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .c-stat {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 11px 8px;
+      text-align: center;
+    }
+
+    .c-stat .cl {
+      font-size: 11px;
+      color: var(--sub);
+      margin-bottom: 4px;
+    }
+
+    .c-stat .cv {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .coach-controls {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .ctrl-btn.primary {
+      background: var(--lime);
+      border-color: var(--lime);
+      color: #000;
+    }
+
+    .ctrl-btn.danger {
+      background: rgba(250, 17, 79, 0.16);
+      border-color: rgba(250, 17, 79, 0.5);
+      color: var(--red);
+    }
+
+    /* 보호대 테스트 그리드 */
+    .haptic-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .haptic-btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 12px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .haptic-btn:active {
+      border-color: var(--cyan);
+      background: rgba(0, 245, 234, 0.12);
+    }
+
+    .haptic-btn .ht {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .haptic-btn .hs {
+      font-size: 11px;
+      color: var(--sub);
+    }
+
+    /* 프로필 & 루틴 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--sub);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .macro-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .macro-box {
+      background: var(--card-2);
+      border-radius: 14px;
+      padding: 11px 6px;
+      text-align: center;
+    }
+
+    .macro-box .kl {
+      font-size: 11px;
+      color: var(--sub);
+      margin-bottom: 4px;
+    }
+
+    .macro-box .kv {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    table.routine-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    table.routine-table th,
+    table.routine-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      text-align: left;
+    }
+
+    table.routine-table th {
+      color: var(--sub);
+      font-weight: 600;
+    }
+
+    /* 하단 네비게이션 */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(14, 14, 16, 0.92);
+      backdrop-filter: blur(18px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-item {
+      border: none;
+      background: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .nav-item.active {
+      color: var(--lime);
+    }
+
+    /* 모달 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-close {
+      background: var(--card-2);
+      border: none;
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* 토스트 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(var(--nav-h) + 18px);
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(34, 34, 40, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 99;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- 상단 바 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-title">Smart Haptic PT</div>
+      <div class="brand-sub" id="todayLabel">AI 3D 자세 코칭 · BLE 웨어러블</div>
+    </div>
+    <button class="ble-pill" id="bleConnectBtn" type="button">
+      <span class="dot"></span>
+      <span id="bleLabel">보호대 연결</span>
+    </button>
+  </header>
+
+  <main class="container">
+    <!-- ==================== 1. 요약(홈) 뷰 ==================== -->
+    <section class="view active" id="view-home">
+      <div class="sec-head">
+        <h1 class="sec-title">활동</h1>
+        <span class="sec-meta num" id="goalLabel">일일 목표 600 KCAL</span>
+      </div>
+
+      <!-- 3중 활동 링 카드 -->
+      <div class="card activity-card">
+        <div class="activity-metrics">
+          <div class="m-item">
+            <div class="m-label">움직이기</div>
+            <div class="m-val c-red num"><span id="moveKcal">0</span>/600<span class="m-unit">KCAL</span></div>
+          </div>
+          <div class="m-item">
+            <div class="m-label">운동하기</div>
+            <div class="m-val c-lime num"><span id="exMin">0</span>/45<span class="m-unit">분</span></div>
+          </div>
+          <div class="m-item">
+            <div class="m-label">바른 자세</div>
+            <div class="m-val c-cyan num"><span id="posturePct">0</span>/100<span class="m-unit">%</span></div>
+          </div>
+        </div>
+
+        <div class="ring-wrap">
+          <svg viewBox="0 0 160 160" aria-label="활동 링">
+            <!-- 외곽: 움직이기 (빨강) r=68, C=427.26 -->
+            <circle class="ring-bg" cx="80" cy="80" r="68" stroke="#fa114f"></circle>
+            <circle class="ring-fg" id="ringMove" cx="80" cy="80" r="68" stroke="#fa114f" stroke-dasharray="427.26" stroke-dashoffset="427.26"></circle>
+            <!-- 중간: 운동하기 (라임) r=50, C=314.16 -->
+            <circle class="ring-bg" cx="80" cy="80" r="50" stroke="#a6ff00"></circle>
+            <circle class="ring-fg" id="ringEx" cx="80" cy="80" r="50" stroke="#a6ff00" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+            <!-- 내부: 바른 자세 (시안) r=32, C=201.06 -->
+            <circle class="ring-bg" cx="80" cy="80" r="32" stroke="#00f5ea"></circle>
+            <circle class="ring-fg" id="ringPosture" cx="80" cy="80" r="32" stroke="#00f5ea" stroke-dasharray="201.06" stroke-dashoffset="201.06"></circle>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 오늘 걸음수 (실제 센서) + 운동 칼로리 -->
+      <div class="grid-2">
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span>오늘 걸음수</span>
+            <span class="c-cyan">●</span>
+          </div>
+          <div class="kpi-val c-cyan num"><span id="stepCount">0</span><small>걸음</small></div>
+          <div class="kpi-bottom">
+            <span class="num" id="stepKm">0.00 km</span>
+            <button class="sensor-btn" id="pedometerToggleBtn" type="button">
+              <span class="pulse-dot"></span>
+              <span id="pedometerText">센서 켜기</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <span>운동 칼로리</span>
+            <span class="c-red">●</span>
+          </div>
+          <div class="kpi-val c-red num"><span id="workoutKcal">0</span><small>KCAL</small></div>
+          <div class="kpi-bottom">
+            <span class="num" id="workoutSessions">총 0회</span>
+            <span class="c-lime" style="font-weight:700;">AI 측정</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI 3D 코칭 시작 버튼 -->
+      <button class="cta-btn" id="goCoachBtn" type="button">▶ AI 3D 자세 코칭 시작</button>
+
+      <!-- 최근 운동 기록 -->
+      <div class="sec-head">
+        <h2 class="sec-title" style="font-size:19px;">운동</h2>
+        <button class="sec-link" id="openBadgeBtn" type="button">오운완 카드 저장</button>
+      </div>
+
+      <div class="workout-list" id="workoutList"></div>
+    </section>
+
+    <!-- ==================== 2. AI 3D 코칭 뷰 ==================== -->
+    <section class="view" id="view-coach">
+      <div class="ex-tabs" id="exTabs">
+        <button class="ex-tab active" data-ex="squat" type="button">바벨 스쿼트</button>
+        <button class="ex-tab" data-ex="deadlift" type="button">데드리프트</button>
+        <button class="ex-tab" data-ex="press" type="button">숄더프레스</button>
+      </div>
+
+      <div class="cam-stage mirror" id="camStage">
+        <video id="camVideo" playsinline autoplay muted></video>
+        <canvas id="poseCanvas"></canvas>
+
+        <div class="cam-overlay-top">
+          <span class="cam-badge" id="coachStatusBadge">대기 중</span>
+          <span class="cam-badge num" id="coachTimerBadge">00:00</span>
+        </div>
+
+        <div class="cam-placeholder" id="camPlaceholder">
+          <div style="font-size:32px; margin-bottom:8px;">📷</div>
+          <div><strong style="color:#fff;">AI 3D 자세 분석 준비됨</strong></div>
+          <div style="margin-top:4px;">삼각대에 거치 후 <b>코칭 시작</b>을 누르면<br />3초 자동 체형 측정 후 분석을 시작합니다.</div>
+        </div>
+
+        <div class="calib-overlay" id="calibOverlay">
+          <div class="calib-num num" id="calibNum">3</div>
+          <div style="font-size:15px; font-weight:700;">정면을 보고 바르게 서주세요</div>
+          <div style="font-size:12px; color:#b4b4bd; margin-top:4px;">3D 기준 체형 자동 측정 중...</div>
+        </div>
+
+        <div class="feedback-bar" id="feedbackBar">운동을 선택하고 코칭 시작을 눌러주세요</div>
+      </div>
+
+      <div class="coach-stats">
+        <div class="c-stat">
+          <div class="cl">횟수</div>
+          <div class="cv c-lime num" id="liveReps">0</div>
+        </div>
+        <div class="c-stat">
+          <div class="cl">바른 자세</div>
+          <div class="cv c-cyan num" id="livePosture">100%</div>
+        </div>
+        <div class="c-stat">
+          <div class="cl">소모</div>
+          <div class="cv c-red num" id="liveKcal">0</div>
+        </div>
+        <div class="c-stat">
+          <div class="cl">핵심 각도</div>
+          <div class="cv num" id="liveAngle">--°</div>
+        </div>
+      </div>
+
+      <div class="coach-controls">
+        <button class="ctrl-btn primary" id="startCoachBtn" type="button">▶ 코칭 시작</button>
+        <button class="ctrl-btn" id="flipCamBtn" type="button">카메라 전환</button>
+        <button class="ctrl-btn" id="ttsToggleBtn" type="button">음성 ON</button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 보호대 (BLE) 뷰 ==================== -->
+    <section class="view" id="view-device">
+      <div class="sec-head">
+        <h2 class="sec-title">스마트 진동 보호대</h2>
+        <span class="sec-meta" id="bleDeviceState">미연결</span>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:700; margin-bottom:6px;">ESP32 BLE 무선 연결</div>
+        <div style="font-size:12px; color:var(--sub); line-height:1.6; margin-bottom:14px;">
+          안드로이드 Chrome(HTTPS)에서 <b>SmartHapticPT</b> 기기와 직접 연결합니다. 연결 후 자세 오류가 0.45초 이상 지속되면 해당 부위의 진동과 빨간 LED가 자동 작동합니다.
+        </div>
+        <button class="cta-btn" id="bleBigConnectBtn" style="margin-bottom:0;" type="button">보호대 블루투스 검색 및 연결</button>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:700;">부위별 수동 진동 · LED 테스트</div>
+        <div style="font-size:12px; color:var(--sub); margin-top:4px;">시연 전 배선과 모듈 작동을 바로 점검할 수 있습니다.</div>
+
+        <div class="haptic-grid">
+          <button class="haptic-btn" data-cmd="B" type="button">
+            <div class="ht c-amber">상부 등 테스트 (B)</div>
+            <div class="hs">P16 진동 + P25 LED</div>
+          </button>
+          <button class="haptic-btn" data-cmd="W" type="button">
+            <div class="ht c-red">허리 벨트 테스트 (W)</div>
+            <div class="hs">P17 진동 + P26 LED</div>
+          </button>
+          <button class="haptic-btn" data-cmd="K" type="button">
+            <div class="ht c-cyan">양쪽 무릎 테스트 (K)</div>
+            <div class="hs">P18·19 진동 + P27·32 LED</div>
+          </button>
+          <button class="haptic-btn" data-cmd="0" type="button">
+            <div class="ht">전체 정지 (0)</div>
+            <div class="hs">모든 진동 · LED OFF</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 루틴·프로필 뷰 ==================== -->
+    <section class="view" id="view-profile">
+      <div class="sec-head">
+        <h2 class="sec-title">맞춤 루틴 · 프로필</h2>
+        <span class="sec-meta">신체 기준 보정</span>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:700; margin-bottom:12px;">신체 정보 (보폭 · 칼로리 기준)</div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="inHeight">키 (cm)</label>
+            <input id="inHeight" type="number" min="120" max="220" />
+          </div>
+          <div class="field">
+            <label for="inWeight">체중 (kg)</label>
+            <input id="inWeight" type="number" min="35" max="180" />
+          </div>
+          <div class="field">
+            <label for="inLevel">운동 수준</label>
+            <select id="inLevel">
+              <option value="입문">입문</option>
+              <option value="중급">중급</option>
+              <option value="상급">상급</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn-dark" id="saveProfileBtn" type="button">신체 프로필 저장</button>
+        <div class="macro-grid" id="macroGrid"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-size:15px; font-weight:800;" id="routineTitle">약점 보강 맞춤 루틴</div>
+        <div style="font-size:12px; color:var(--sub); margin-top:4px;">AI 코칭 중 누적된 자세 오류를 분석해 보강 운동을 추천합니다.</div>
+        <table class="routine-table">
+          <thead>
+            <tr>
+              <th>단계</th>
+              <th>종목</th>
+              <th>세트</th>
+              <th>목표</th>
+            </tr>
+          </thead>
+          <tbody id="routineBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div style="font-size:14px; font-weight:700; margin-bottom:10px;">데이터 관리</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="btn-dark" id="resetStepsBtn" type="button">오늘 걸음수 0 리셋</button>
+          <button class="btn-dark" id="resetAllBtn" style="color:var(--red); border-color:rgba(250,17,79,0.4);" type="button">전체 기록 초기화</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 하단 네비게이션 -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="home" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>
+      <span>요약</span>
+    </button>
+    <button class="nav-item" data-tab="coach" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      <span>AI 코칭</span>
+    </button>
+    <button class="nav-item" data-tab="device" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+      <span>보호대</span>
+    </button>
+    <button class="nav-item" data-tab="profile" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+      <span>내 정보</span>
+    </button>
+  </nav>
+
+  <!-- 운동 상세 / 오운완 카드 모달 -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <strong style="font-size:17px;" id="modalTitle">상세 정보</strong>
+        <button class="modal-close" id="modalCloseBtn" type="button">✕</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 토스트 -->
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+    // ========================================================
+    // 1. 상수 및 상태 관리 (샘플값 없이 0부터 시작)
+    // ========================================================
+    const BLE_SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+    const BLE_CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+    const GOAL_KCAL = 600;
+    const GOAL_MIN  = 45;
+
+    const EXERCISES = {
+      squat:    { name: "바벨 스쿼트",        mets: 6.0, kcalPerRep: 0.65 },
+      deadlift: { name: "루마니안 데드리프트", mets: 6.2, kcalPerRep: 0.72 },
+      press:    { name: "덤벨 숄더프레스",    mets: 5.0, kcalPerRep: 0.50 }
+    };
+
+    function getTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function load(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw !== null ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function save(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch {}
+    }
+
+    const todayStr = getTodayStr();
+    const savedDate = load("shpt3_date", todayStr);
+    const isNewDay = savedDate !== todayStr;
+    if (isNewDay) {
+      save("shpt3_date", todayStr);
+      save("shpt3_steps", 0);
+    }
+
+    const state = {
+      steps: load("shpt3_steps", 0),
+      workouts: load("shpt3_workouts", []),
+      errors: load("shpt3_errors", { "무릎 정렬": 0, "상부 등": 0, "허리 안정성": 0 }),
+      height: load("shpt3_height", 175),
+      weight: load("shpt3_weight", 75),
+      level: load("shpt3_level", "중급")
+    };
+
+    // UI 요소 참조
+    const toastEl = document.getElementById("toast");
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    // 오늘 날짜 표시
+    document.getElementById("todayLabel").textContent = `${todayStr.replace(/-/g, ".")} · AI 3D 자세 코칭`;
+
+    // ========================================================
+    // 2. 실시간 모바일 만보기 (DeviceMotionEvent 3축 가속도 센서)
+    // ========================================================
+    let pedometerOn = false;
+    let sensorReceived = false;
+    let gravityEst = 9.81;
+    let inStepPeak = false;
+    let lastStepMs = 0;
+
+    const pedoBtn = document.getElementById("pedometerToggleBtn");
+    const pedoText = document.getElementById("pedometerText");
+
+    function updatePedometerUI() {
+      if (pedometerOn) {
+        pedoBtn.classList.add("active");
+        pedoText.textContent = sensorReceived ? "실시간 측정" : "센서 대기";
+      } else {
+        pedoBtn.classList.remove("active");
+        pedoText.textContent = "센서 꺼짐";
+      }
+    }
+
+    function handleDeviceMotion(e) {
+      const acc = e.accelerationIncludingGravity;
+      if (!acc || acc.x === null || acc.y === null || acc.z === null) return;
+
+      if (!sensorReceived) {
+        sensorReceived = true;
+        updatePedometerUI();
+      }
+
+      // 자정 넘김 체크
+      const nowDate = getTodayStr();
+      if (load("shpt3_date", nowDate) !== nowDate) {
+        save("shpt3_date", nowDate);
+        state.steps = 0;
+        save("shpt3_steps", 0);
+      }
+
+      // 3축 합성 가속도 크기에서 중력 기준선 제거
+      const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
+      gravityEst = gravityEst * 0.9 + mag * 0.1;
+      const delta = Math.abs(mag - gravityEst);
+      const now = Date.now();
+
+      // 보행 충격 피크 판정 (히스테리시스 + 최소 320ms 간격)
+      if (delta > 2.1 && !inStepPeak && (now - lastStepMs > 320)) {
+        inStepPeak = true;
+        lastStepMs = now;
+        state.steps += 1;
+        save("shpt3_steps", state.steps);
+        renderHome();
+      } else if (delta < 0.95) {
+        inStepPeak = false;
+      }
+    }
+
+    async function enablePedometer(silent = false) {
+      if (typeof DeviceMotionEvent === "undefined") {
+        if (!silent) showToast("이 기기는 가속도 센서를 지원하지 않습니다");
+        return;
+      }
+
+      // iOS Safari 권한 요청 처리
+      if (typeof DeviceMotionEvent.requestPermission === "function") {
+        if (silent) {
+          updatePedometerUI();
+          return;
+        }
+        try {
+          const res = await DeviceMotionEvent.requestPermission();
+          if (res !== "granted") {
+            showToast("모션 센서 권한을 허용해주세요");
+            return;
+          }
+        } catch {
+          showToast("HTTPS 환경에서 센서 권한을 허용해주세요");
+          return;
+        }
+      }
+
+      if (!pedometerOn) {
+        window.addEventListener("devicemotion", handleDeviceMotion);
+        pedometerOn = true;
+        updatePedometerUI();
+        if (!silent) showToast("실시간 만보기 ON — 걸으면 자동 측정됩니다");
+      }
+    }
+
+    function disablePedometer() {
+      window.removeEventListener("devicemotion", handleDeviceMotion);
+      pedometerOn = false;
+      updatePedometerUI();
+      showToast("만보기 측정을 일시 중지했습니다");
+    }
+
+    pedoBtn.addEventListener("click", () => {
+      if (pedometerOn) disablePedometer();
+      else enablePedometer(false);
+    });
+
+    // 안드로이드 Chrome은 별도 팝업 없이 즉시 가속도 센서 자동 시작
+    enablePedometer(true);
+
+    // ========================================================
+    // 3. 홈 대시보드 & 3중 링 렌더링
+    // ========================================================
+    function setRing(id, circumference, ratio) {
+      const clamped = Math.max(0, Math.min(1, ratio));
+      document.getElementById(id).style.strokeDashoffset = (circumference * (1 - clamped)).toFixed(2);
+    }
+
+    function renderHome() {
+      // 오늘 운동 기록만 집계
+      const todayWorkouts = state.workouts.filter(w => w.date === getTodayStr());
+      const workoutKcal = todayWorkouts.reduce((s, w) => s + w.kcal, 0);
+      const totalMin = todayWorkouts.reduce((s, w) => s + w.minutes, 0);
+
+      // 보폭(신장 비례) 및 걸음 소모 칼로리(체중 비례) 계산
+      const strideKm = (state.height * 0.415) / 100000;
+      const distKm = state.steps * strideKm;
+      const stepKcal = Math.round(state.steps * 0.04 * (state.weight / 70));
+      const moveKcal = stepKcal + workoutKcal;
+
+      const avgPosture = todayWorkouts.length > 0
+        ? Math.round(todayWorkouts.reduce((s, w) => s + w.posture, 0) / todayWorkouts.length)
+        : 0;
+
+      document.getElementById("moveKcal").textContent = moveKcal.toLocaleString();
+      document.getElementById("exMin").textContent = totalMin;
+      document.getElementById("posturePct").textContent = avgPosture;
+
+      setRing("ringMove", 427.26, moveKcal / GOAL_KCAL);
+      setRing("ringEx", 314.16, totalMin / GOAL_MIN);
+      setRing("ringPosture", 201.06, avgPosture / 100);
+
+      document.getElementById("stepCount").textContent = state.steps.toLocaleString();
+      document.getElementById("stepKm").textContent = `${distKm.toFixed(2)} km`;
+
+      document.getElementById("workoutKcal").textContent = workoutKcal.toLocaleString();
+      document.getElementById("workoutSessions").textContent = `총 ${state.workouts.length}회`;
+
+      const listEl = document.getElementById("workoutList");
+      if (state.workouts.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-box">
+            아직 기록된 운동이 없습니다.<br />
+            위의 <b style="color:var(--lime);">AI 3D 자세 코칭 시작</b>을 눌러 첫 운동을 측정해보세요.
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = state.workouts.slice(0, 10).map((w, idx) => `
+          <div class="workout-item" data-idx="${idx}">
+            <div class="w-left">
+              <div class="w-icon">🏋️</div>
+              <div>
+                <div class="w-name">${w.name}</div>
+                <div class="w-kcal num">${w.kcal} <small>KCAL</small></div>
+              </div>
+            </div>
+            <div class="w-right num">
+              <div>${w.reps}회 · ${w.minutes}분</div>
+              <div>바른자세 ${w.posture}% · ${w.date.replace(/-/g, ".")} ›</div>
+            </div>
+          </div>
+        `).join("");
+
+        listEl.querySelectorAll(".workout-item").forEach(el => {
+          el.addEventListener("click", () => openWorkoutModal(Number(el.dataset.idx)));
+        });
+      }
+    }
+
+    // ========================================================
+    // 4. Web Bluetooth API (ESP32 SmartHapticPT 연동)
+    // ========================================================
+    let bleDevice = null;
+    let bleChar = null;
+    let lastSentCmd = "0";
+    let lastBleSendTime = 0;
+
+    const bleBtn = document.getElementById("bleConnectBtn");
+    const bleLabel = document.getElementById("bleLabel");
+    const bleDeviceState = document.getElementById("bleDeviceState");
+
+    function updateBleUI(connected) {
+      if (connected) {
+        bleBtn.classList.add("connected");
+        bleLabel.textContent = "보호대 연결됨";
+        bleDeviceState.textContent = "SmartHapticPT 연결됨";
+        bleDeviceState.style.color = "var(--cyan)";
+      } else {
+        bleBtn.classList.remove("connected");
+        bleLabel.textContent = "보호대 연결";
+        bleDeviceState.textContent = "미연결";
+        bleDeviceState.style.color = "var(--sub)";
+      }
+    }
+
+    async function connectBLE() {
+      if (!navigator.bluetooth) {
+        showToast("안드로이드 Chrome(HTTPS)에서 블루투스를 지원합니다");
+        return;
+      }
+      try {
+        showToast("SmartHapticPT 보호대를 검색합니다...");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: "SmartHaptic" }],
+          optionalServices: [BLE_SERVICE_UUID]
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          bleChar = null;
+          updateBleUI(false);
+          showToast("보호대 블루투스 연결이 해제되었습니다");
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+        bleChar = await service.getCharacteristic(BLE_CHAR_UUID);
+        updateBleUI(true);
+        showToast("SmartHapticPT 보호대 연결 완료!");
+      } catch (err) {
+        if (err.name !== "NotFoundError") {
+          showToast("블루투스 연결 실패 — 보드 전원을 확인하세요");
+        }
+      }
+    }
+
+    async function sendBLE(cmd, force = false) {
+      const now = Date.now();
+      // ESP32 4초 페일세이프 대비: 같은 오류 유지 시 2초마다 재송신
+      if (!force && cmd === lastSentCmd && (cmd === "0" || now - lastBleSendTime < 2000)) {
+        return;
+      }
+      lastSentCmd = cmd;
+      lastBleSendTime = now;
+
+      if (!bleChar) return;
+      try {
+        const data = new TextEncoder().encode(cmd);
+        if (bleChar.properties.writeWithoutResponse) {
+          await bleChar.writeValueWithoutResponse(data);
+        } else {
+          await bleChar.writeValue(data);
+        }
+      } catch {}
+    }
+
+    bleBtn.addEventListener("click", connectBLE);
+    document.getElementById("bleBigConnectBtn").addEventListener("click", connectBLE);
+
+    document.querySelectorAll(".haptic-btn").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const cmd = btn.dataset.cmd;
+        if (!bleChar) {
+          showToast("먼저 상단에서 보호대를 블루투스 연결하세요");
+          return;
+        }
+        await sendBLE(cmd, true);
+        const map = { B: "상부 등 진동·LED ON", W: "허리 벨트 진동·LED ON", K: "양쪽 무릎 진동·LED ON", "0": "전체 진동 정지" };
+        showToast(map[cmd]);
+      });
+    });
+
+    // ========================================================
+    // 5. 한국어 TTS 음성 코칭
+    // ========================================================
+    let ttsEnabled = true;
+    let lastTtsTime = 0;
+
+    function speak(text, force = false) {
+      if (!ttsEnabled || !("speechSynthesis" in window)) return;
+      const now = Date.now();
+      if (!force && now - lastTtsTime < 3500) return;
+      lastTtsTime = now;
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ko-KR";
+      utter.rate = 1.08;
+      window.speechSynthesis.speak(utter);
+    }
+
+    document.getElementById("ttsToggleBtn").addEventListener("click", (e) => {
+      ttsEnabled = !ttsEnabled;
+      e.currentTarget.textContent = ttsEnabled ? "음성 ON" : "음성 OFF";
+      showToast(ttsEnabled ? "한국어 음성 코칭 ON" : "음성 코칭 음소거");
+    });
+
+    // ========================================================
+    // 6. MediaPipe 3D PoseLandmarker & 자세 분석 엔진
+    // ========================================================
+    let poseLandmarker = null;
+    let currentEx = "squat";
+    let facingMode = "user";
+    let isCoaching = false;
+    let camStream = null;
+    let rafId = null;
+
+    // 세션 계측 변수
+    let sessionStartMs = 0;
+    let sessionReps = 0;
+    let repPhase = "up";
+    let goodFrames = 0;
+    let totalFrames = 0;
+    let timerInterval = null;
+
+    // 3초 자동 체형 캘리브레이션
+    let isCalibrating = false;
+    let calibSamples = [];
+    let baseline = { kneeRatio: 0.95, torsoAngle: 10 };
+
+    // EMA 스무딩 & 0.45초 디바운스
+    let emaAngle = null;
+    let emaKneeRatio = null;
+    let pendingErr = null;
+    let pendingErrStart = 0;
+    const ERROR_DEBOUNCE_MS = 450;
+
+    const videoEl = document.getElementById("camVideo");
+    const canvasEl = document.getElementById("poseCanvas");
+    const ctx = canvasEl.getContext("2d");
+    const camStage = document.getElementById("camStage");
+    const camPlaceholder = document.getElementById("camPlaceholder");
+    const calibOverlay = document.getElementById("calibOverlay");
+    const calibNumEl = document.getElementById("calibNum");
+    const statusBadge = document.getElementById("coachStatusBadge");
+    const timerBadge = document.getElementById("coachTimerBadge");
+    const feedbackBar = document.getElementById("feedbackBar");
+    const startCoachBtn = document.getElementById("startCoachBtn");
+
+    function angle3D(a, b, c) {
+      const ba = { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
+      const bc = { x: c.x - b.x, y: c.y - b.y, z: c.z - b.z };
+      const dot = ba.x * bc.x + ba.y * bc.y + ba.z * bc.z;
+      const magA = Math.hypot(ba.x, ba.y, ba.z);
+      const magC = Math.hypot(bc.x, bc.y, bc.z);
+      if (magA * magC === 0) return 180;
+      const cos = Math.max(-1, Math.min(1, dot / (magA * magC)));
+      return (Math.acos(cos) * 180) / Math.PI;
+    }
+
+    function dist3D(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    }
+
+    async function initPoseModel() {
+      if (poseLandmarker) return poseLandmarker;
+      feedbackBar.textContent = "AI 3D 관절 모델 불러오는 중...";
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+      poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numPoses: 1
+      });
+      return poseLandmarker;
+    }
+
+    async function startCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+      }
+      camStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      videoEl.srcObject = camStream;
+      await videoEl.play();
+      camStage.classList.toggle("mirror", facingMode === "user");
+      camPlaceholder.style.display = "none";
+    }
+
+    function runCalibration() {
+      isCalibrating = true;
+      calibSamples = [];
+      calibOverlay.classList.add("show");
+      let count = 3;
+      calibNumEl.textContent = count;
+      speak("정면을 보고 바르게 서주세요. 체형을 측정합니다.", true);
+
+      const iv = setInterval(() => {
+        count -= 1;
+        if (count > 0) {
+          calibNumEl.textContent = count;
+        } else {
+          clearInterval(iv);
+          isCalibrating = false;
+          calibOverlay.classList.remove("show");
+          if (calibSamples.length > 0) {
+            const avgRatio = calibSamples.reduce((s, v) => s + v.kneeRatio, 0) / calibSamples.length;
+            const avgTorso = calibSamples.reduce((s, v) => s + v.torsoAngle, 0) / calibSamples.length;
+            baseline = { kneeRatio: avgRatio, torsoAngle: avgTorso };
+          }
+          feedbackBar.textContent = "체형 세팅 완료! 운동을 시작하세요.";
+          speak("세팅 완료. 운동을 시작하세요.", true);
+        }
+      }, 1000);
+    }
+
+    const POSE_LINKS = [
+      [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+      [11, 23], [12, 24], [23, 24],
+      [23, 25], [25, 27], [24, 26], [26, 28]
+    ];
+
+    function drawSkeleton(lm, hasError) {
+      canvasEl.width = videoEl.videoWidth || 640;
+      canvasEl.height = videoEl.videoHeight || 480;
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = hasError ? "#fa114f" : "#a6ff00";
+      for (const [i, j] of POSE_LINKS) {
+        const a = lm[i], b = lm[j];
+        if (!a || !b || a.visibility < 0.45 || b.visibility < 0.45) continue;
+        ctx.beginPath();
+        ctx.moveTo(a.x * canvasEl.width, a.y * canvasEl.height);
+        ctx.lineTo(b.x * canvasEl.width, b.y * canvasEl.height);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#ffffff";
+      for (const idx of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+        const p = lm[idx];
+        if (!p || p.visibility < 0.45) continue;
+        ctx.beginPath();
+        ctx.arc(p.x * canvasEl.width, p.y * canvasEl.height, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function analyzeWorldPose(w) {
+      const ls = w[11], rs = w[12], le = w[13], re = w[14], lw = w[15], rw = w[16];
+      const lh = w[23], rh = w[24], lk = w[25], rk = w[26], la = w[27], ra = w[28];
+
+      const kneeL = angle3D(lh, lk, la);
+      const kneeR = angle3D(rh, rk, ra);
+      const kneeAngle = (kneeL + kneeR) / 2;
+
+      const hipL = angle3D(ls, lh, lk);
+      const hipR = angle3D(rs, rh, rk);
+      const hipAngle = (hipL + hipR) / 2;
+
+      const elbowL = angle3D(ls, le, lw);
+      const elbowR = angle3D(rs, re, rw);
+      const elbowAngle = (elbowL + elbowR) / 2;
+
+      // 상체 기울기 (수직축 대비)
+      const midS = { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2, z: (ls.z + rs.z) / 2 };
+      const midH = { x: (lh.x + rh.x) / 2, y: (lh.y + rh.y) / 2, z: (lh.z + rh.z) / 2 };
+      const dx = midS.x - midH.x;
+      const dy = midH.y - midS.y; // world 좌표는 아래가 +y
+      const dz = midS.z - midH.z;
+      const torsoAngle = (Math.atan2(Math.hypot(dx, dz), Math.max(0.05, dy)) * 180) / Math.PI;
+
+      const kneeDist = dist3D(lk, rk);
+      const ankleDist = Math.max(0.08, dist3D(la, ra));
+      const kneeRatio = kneeDist / ankleDist;
+
+      if (isCalibrating) {
+        calibSamples.push({ kneeRatio, torsoAngle });
+        return { angle: Math.round(kneeAngle), err: null };
+      }
+
+      // EMA 스무딩 적용
+      const rawMainAngle = currentEx === "squat" ? kneeAngle : currentEx === "deadlift" ? hipAngle : elbowAngle;
+      emaAngle = emaAngle === null ? rawMainAngle : emaAngle * 0.7 + rawMainAngle * 0.3;
+      emaKneeRatio = emaKneeRatio === null ? kneeRatio : emaKneeRatio * 0.7 + kneeRatio * 0.3;
+
+      // 자동 횟수(Rep) 카운트
+      const downTh = currentEx === "squat" ? 112 : currentEx === "deadlift" ? 128 : 95;
+      const upTh   = currentEx === "squat" ? 155 : currentEx === "deadlift" ? 160 : 152;
+
+      if (repPhase === "up" && emaAngle < downTh) {
+        repPhase = "down";
+      } else if (repPhase === "down" && emaAngle > upTh) {
+        repPhase = "up";
+        sessionReps += 1;
+        document.getElementById("liveReps").textContent = sessionReps;
+        speak(`${sessionReps}회`, true);
+      }
+
+      // 종목별 3D 자세 오류 판정
+      let err = null;
+      const shoulderDiff = Math.abs(ls.y - rs.y);
+      const hipDiff = Math.abs(lh.y - rh.y);
+
+      if (currentEx === "squat") {
+        if (emaAngle < 145) {
+          if (emaKneeRatio < Math.min(0.75, baseline.kneeRatio * 0.8)) {
+            err = { cmd: "K", key: "무릎 정렬", msg: "무릎이 안쪽으로 모입니다. 바깥으로 열어주세요." };
+          } else if (torsoAngle > baseline.torsoAngle + 36 || shoulderDiff > 0.075) {
+            err = { cmd: "B", key: "상부 등", msg: "상체가 숙여졌거나 어깨가 기울었습니다. 가슴을 펴세요." };
+          } else if (hipDiff > 0.065) {
+            err = { cmd: "W", key: "허리 안정성", msg: "골반과 허리 수평을 맞추고 코어에 힘을 주세요." };
+          }
+        }
+      } else if (currentEx === "deadlift") {
+        if (emaAngle < 155) {
+          if (torsoAngle > 72 || shoulderDiff > 0.07) {
+            err = { cmd: "B", key: "상부 등", msg: "등이 말리지 않게 견갑골을 고정하세요." };
+          } else if (hipDiff > 0.06) {
+            err = { cmd: "W", key: "허리 안정성", msg: "허리가 꺾이지 않게 복압을 유지하세요." };
+          } else if (kneeAngle < 130) {
+            err = { cmd: "K", key: "무릎 정렬", msg: "무릎을 과도하게 굽히지 말고 정렬을 유지하세요." };
+          }
+        }
+      } else if (currentEx === "press") {
+        if (shoulderDiff > 0.06 || Math.abs(le.y - re.y) > 0.09) {
+          err = { cmd: "B", key: "상부 등", msg: "양쪽 어깨와 팔꿈치 높이를 수평으로 맞추세요." };
+        } else if (torsoAngle > baseline.torsoAngle + 18) {
+          err = { cmd: "W", key: "허리 안정성", msg: "허리가 뒤로 젖혀지지 않게 코어를 잡으세요." };
+        } else if (kneeAngle < 150) {
+          err = { cmd: "K", key: "무릎 정렬", msg: "하체를 단단히 고정하고 반동을 줄이세요." };
+        }
+      }
+
+      return { angle: Math.round(emaAngle), err };
+    }
+
+    function getLiveKcal() {
+      const elapsedMin = Math.max(0, (Date.now() - sessionStartMs) / 60000);
+      const ex = EXERCISES[currentEx];
+      const byTime = (ex.mets * 3.5 * state.weight / 200) * elapsedMin;
+      const byReps = sessionReps * ex.kcalPerRep * (state.weight / 70);
+      return Math.round(Math.max(byReps, byTime * 0.7 + byReps * 0.4));
+    }
+
+    let lastVideoTime = -1;
+    function detectLoop() {
+      if (!isCoaching) return;
+
+      if (videoEl.readyState >= 2 && videoEl.currentTime !== lastVideoTime && poseLandmarker) {
+        lastVideoTime = videoEl.currentTime;
+        const result = poseLandmarker.detectForVideo(videoEl, performance.now());
+
+        if (result.landmarks && result.landmarks.length > 0 && result.worldLandmarks && result.worldLandmarks.length > 0) {
+          const { angle, err } = analyzeWorldPose(result.worldLandmarks[0]);
+          document.getElementById("liveAngle").textContent = `${angle}°`;
+
+          let confirmedErr = null;
+          const now = Date.now();
+
+          if (!isCalibrating) {
+            totalFrames += 1;
+            if (err) {
+              if (!pendingErr || pendingErr.cmd !== err.cmd) {
+                pendingErr = err;
+                pendingErrStart = now;
+              } else if (now - pendingErrStart >= ERROR_DEBOUNCE_MS) {
+                confirmedErr = err;
+              }
+            } else {
+              pendingErr = null;
+              goodFrames += 1;
+            }
+
+            if (confirmedErr) {
+              statusBadge.textContent = `교정 필요 (${confirmedErr.key})`;
+              statusBadge.className = "cam-badge warn";
+              feedbackBar.textContent = confirmedErr.msg;
+              sendBLE(confirmedErr.cmd);
+              speak(confirmedErr.msg);
+              if (now - pendingErrStart < ERROR_DEBOUNCE_MS + 100) {
+                state.errors[confirmedErr.key] = (state.errors[confirmedErr.key] || 0) + 1;
+                save("shpt3_errors", state.errors);
+              }
+            } else {
+              statusBadge.textContent = "바른 자세 유지 중";
+              statusBadge.className = "cam-badge good";
+              feedbackBar.textContent = `${EXERCISES[currentEx].name} — 정렬이 좋습니다`;
+              sendBLE("0");
+            }
+
+            const pct = totalFrames > 0 ? Math.round((goodFrames / totalFrames) * 100) : 100;
+            document.getElementById("livePosture").textContent = `${pct}%`;
+            document.getElementById("liveKcal").textContent = getLiveKcal();
+          }
+
+          drawSkeleton(result.landmarks[0], Boolean(confirmedErr));
+        }
+      }
+
+      rafId = requestAnimationFrame(detectLoop);
+    }
+
+    async function startCoaching() {
+      try {
+        startCoachBtn.disabled = true;
+        startCoachBtn.textContent = "모델 로딩...";
+        await initPoseModel();
+        await startCamera();
+
+        isCoaching = true;
+        sessionStartMs = Date.now();
+        sessionReps = 0;
+        repPhase = "up";
+        goodFrames = 0;
+        totalFrames = 0;
+        emaAngle = null;
+        emaKneeRatio = null;
+        pendingErr = null;
+
+        document.getElementById("liveReps").textContent = "0";
+        document.getElementById("livePosture").textContent = "100%";
+        document.getElementById("liveKcal").textContent = "0";
+
+        startCoachBtn.disabled = false;
+        startCoachBtn.textContent = "■ 종료 및 저장";
+        startCoachBtn.classList.remove("primary");
+        startCoachBtn.classList.add("danger");
+
+        timerInterval = setInterval(() => {
+          const sec = Math.floor((Date.now() - sessionStartMs) / 1000);
+          const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+          const ss = String(sec % 60).padStart(2, "0");
+          timerBadge.textContent = `${mm}:${ss}`;
+        }, 500);
+
+        runCalibration();
+        detectLoop();
+      } catch (err) {
+        startCoachBtn.disabled = false;
+        startCoachBtn.textContent = "▶ 코칭 시작";
+        showToast("카메라 권한을 허용해야 3D 코칭을 시작할 수 있습니다");
+      }
+    }
+
+    function stopCoaching() {
+      isCoaching = false;
+      cancelAnimationFrame(rafId);
+      clearInterval(timerInterval);
+      sendBLE("0", true);
+
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      camPlaceholder.style.display = "flex";
+      calibOverlay.classList.remove("show");
+      statusBadge.textContent = "대기 중";
+      statusBadge.className = "cam-badge";
+
+      startCoachBtn.textContent = "▶ 코칭 시작";
+      startCoachBtn.classList.remove("danger");
+      startCoachBtn.classList.add("primary");
+
+      const elapsedSec = Math.floor((Date.now() - sessionStartMs) / 1000);
+      const minutes = Math.max(1, Math.round(elapsedSec / 60));
+      const kcal = getLiveKcal();
+      const posture = totalFrames > 0 ? Math.round((goodFrames / totalFrames) * 100) : 100;
+
+      if (elapsedSec >= 5 || sessionReps > 0) {
+        state.workouts.unshift({
+          name: EXERCISES[currentEx].name,
+          reps: sessionReps,
+          minutes,
+          kcal: Math.max(1, kcal),
+          posture,
+          date: getTodayStr()
+        });
+        save("shpt3_workouts", state.workouts);
+        renderHome();
+        renderRoutine();
+        showToast(`${EXERCISES[currentEx].name} ${sessionReps}회 기록 저장 완료!`);
+      } else {
+        showToast("코칭을 종료했습니다");
+      }
+    }
+
+    startCoachBtn.addEventListener("click", () => {
+      if (isCoaching) stopCoaching();
+      else startCoaching();
+    });
+
+    document.getElementById("flipCamBtn").addEventListener("click", async () => {
+      facingMode = facingMode === "user" ? "environment" : "user";
+      camStage.classList.toggle("mirror", facingMode === "user");
+      if (isCoaching) {
+        await startCamera();
+        showToast(facingMode === "user" ? "전면 카메라로 전환" : "후면 카메라로 전환");
+      } else {
+        showToast(facingMode === "user" ? "전면 카메라 선택됨" : "후면 카메라 선택됨");
+      }
+    });
+
+    document.querySelectorAll(".ex-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (isCoaching) {
+          showToast("코칭 종료 후 종목을 변경하세요");
+          return;
+        }
+        document.querySelectorAll(".ex-tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentEx = btn.dataset.ex;
+        feedbackBar.textContent = `${EXERCISES[currentEx].name} 선택됨 — 코칭 시작을 누르세요`;
+      });
+    });
+
+    // ========================================================
+    // 7. 모달 & SNS 오운완 PNG 인증 카드 생성
+    // ========================================================
+    const modal = document.getElementById("detailModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalBody = document.getElementById("modalBody");
+
+    function closeModal() {
+      modal.classList.remove("open");
+    }
+
+    document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    function openWorkoutModal(idx) {
+      const w = state.workouts[idx];
+      if (!w) return;
+      modalTitle.textContent = `${w.name} 상세 기록`;
+      modalBody.innerHTML = `
+        <div class="grid-2">
+          <div class="kpi-tile" style="min-height:92px;">
+            <div class="kpi-top"><span>소모 칼로리</span></div>
+            <div class="kpi-val c-lime num" style="font-size:24px;">${w.kcal}<small>KCAL</small></div>
+          </div>
+          <div class="kpi-tile" style="min-height:92px;">
+            <div class="kpi-top"><span>바른 자세율</span></div>
+            <div class="kpi-val c-cyan num" style="font-size:24px;">${w.posture}<small>%</small></div>
+          </div>
+        </div>
+        <div class="card" style="background:var(--card-2); margin-bottom:14px; font-size:13px; line-height:1.8;">
+          <div>측정 날짜: <b>${w.date}</b></div>
+          <div>완료 횟수: <b>${w.reps}회</b></div>
+          <div>운동 시간: <b>${w.minutes}분</b></div>
+        </div>
+        <button class="cta-btn" id="modalBadgeDownload" style="margin-bottom:0;" type="button">오운완 인증 카드 PNG 저장</button>
+      `;
+      modal.classList.add("open");
+      document.getElementById("modalBadgeDownload").addEventListener("click", generateOunwanCard);
+    }
+
+    function generateOunwanCard() {
+      const c = document.createElement("canvas");
+      c.width = 900;
+      c.height = 1120;
+      const g = c.getContext("2d");
+
+      // OLED 블랙 배경
+      g.fillStyle = "#000000";
+      g.fillRect(0, 0, c.width, c.height);
+
+      // 카드 프레임
+      g.fillStyle = "#141417";
+      g.strokeStyle = "#2b2b32";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.roundRect(48, 48, 804, 1024, 42);
+      g.fill();
+      g.stroke();
+
+      // 타이틀
+      g.fillStyle = "#a6ff00";
+      g.font = "800 30px Pretendard, sans-serif";
+      g.fillText("SMART HAPTIC PT · 오운완 인증", 96, 130);
+
+      g.fillStyle = "#9a9aa3";
+      g.font = "600 24px Pretendard, sans-serif";
+      g.fillText(getTodayStr().replace(/-/g, "."), 96, 170);
+
+      // 수치 계산
+      const todayWorkouts = state.workouts.filter(w => w.date === getTodayStr());
+      const workoutKcal = todayWorkouts.reduce((s, w) => s + w.kcal, 0);
+      const totalMin = todayWorkouts.reduce((s, w) => s + w.minutes, 0);
+      const stepKcal = Math.round(state.steps * 0.04 * (state.weight / 70));
+      const moveKcal = stepKcal + workoutKcal;
+      const avgPosture = todayWorkouts.length > 0
+        ? Math.round(todayWorkouts.reduce((s, w) => s + w.posture, 0) / todayWorkouts.length)
+        : 0;
+
+      // 3중 활동 링 그리기
+      const cx = 450, cy = 445;
+      const rings = [
+        { r: 170, color: "#fa114f", pct: Math.min(1, moveKcal / GOAL_KCAL) },
+        { r: 126, color: "#a6ff00", pct: Math.min(1, totalMin / GOAL_MIN) },
+        { r: 82,  color: "#00f5ea", pct: Math.min(1, avgPosture / 100) }
+      ];
+
+      rings.forEach(ring => {
+        g.lineWidth = 30;
+        g.lineCap = "round";
+        g.strokeStyle = ring.color + "33";
+        g.beginPath();
+        g.arc(cx, cy, ring.r, 0, Math.PI * 2);
+        g.stroke();
+
+        if (ring.pct > 0) {
+          g.strokeStyle = ring.color;
+          g.beginPath();
+          g.arc(cx, cy, ring.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ring.pct);
+          g.stroke();
+        }
+      });
+
+      // 하단 요약 수치
+      const rows = [
+        { label: "움직이기", val: `${moveKcal} KCAL`, color: "#fa114f" },
+        { label: "오늘 걸음수", val: `${state.steps.toLocaleString()} 걸음`, color: "#00f5ea" },
+        { label: "운동하기", val: `${totalMin} 분`, color: "#a6ff00" },
+        { label: "바른 자세율", val: `${avgPosture} %`, color: "#ffffff" }
+      ];
+
+      rows.forEach((row, i) => {
+        const x = i % 2 === 0 ? 104 : 476;
+        const y = i < 2 ? 730 : 885;
+        g.fillStyle = "#1e1e23";
+        g.beginPath();
+        g.roundRect(x, y, 320, 125, 24);
+        g.fill();
+
+        g.fillStyle = "#9a9aa3";
+        g.font = "600 24px Pretendard, sans-serif";
+        g.fillText(row.label, x + 28, y + 46);
+
+        g.fillStyle = row.color;
+        g.font = "800 38px Pretendard, sans-serif";
+        g.fillText(row.val, x + 28, y + 98);
+      });
+
+      const a = document.createElement("a");
+      a.download = `SmartHapticPT_${getTodayStr()}.png`;
+      a.href = c.toDataURL("image/png");
+      a.click();
+      showToast("오운완 인증 카드가 PNG로 저장되었습니다");
+    }
+
+    document.getElementById("openBadgeBtn").addEventListener("click", generateOunwanCard);
+
+    // ========================================================
+    // 8. 맞춤 루틴 & 프로필
+    // ========================================================
+    function renderRoutine() {
+      document.getElementById("inHeight").value = state.height;
+      document.getElementById("inWeight").value = state.weight;
+      document.getElementById("inLevel").value = state.level;
+
+      const entries = Object.entries(state.errors);
+      const [focus, maxCnt] = entries.reduce((a, b) => (b[1] > a[1] ? b : a));
+      document.getElementById("routineTitle").textContent = maxCnt > 0
+        ? `약점(${focus}) 보강 맞춤 루틴`
+        : "균형 코어 · 정렬 기본 루틴";
+
+      document.getElementById("routineBody").innerHTML = `
+        <tr><td>워밍업</td><td>고관절 스트레칭 · 데드버그</td><td class="num">3×10</td><td>코어 활성화</td></tr>
+        <tr><td>메인</td><td>고블릿 스쿼트 (AI 코칭)</td><td class="num">4×12</td><td>3D 정렬 학습</td></tr>
+        <tr><td>보강</td><td>글루트 브릿지 · 버드독</td><td class="num">3×15</td><td>${focus} 강화</td></tr>
+      `;
+
+      const kcal = Math.round(state.weight * 31);
+      const carb = Math.round((kcal * 0.45) / 4);
+      const prot = Math.round(state.weight * 2.0);
+      const fat  = Math.round((kcal - carb * 4 - prot * 4) / 9);
+
+      document.getElementById("macroGrid").innerHTML = `
+        <div class="macro-box"><div class="kl">권장 열량</div><div class="kv num">${kcal}</div></div>
+        <div class="macro-box"><div class="kl">탄수화물</div><div class="kv num">${carb}g</div></div>
+        <div class="macro-box"><div class="kl">단백질</div><div class="kv num">${prot}g</div></div>
+        <div class="macro-box"><div class="kl">지방</div><div class="kv num">${fat}g</div></div>
+      `;
+    }
+
+    document.getElementById("saveProfileBtn").addEventListener("click", () => {
+      state.height = Number(document.getElementById("inHeight").value) || 175;
+      state.weight = Number(document.getElementById("inWeight").value) || 75;
+      state.level = document.getElementById("inLevel").value;
+      save("shpt3_height", state.height);
+      save("shpt3_weight", state.weight);
+      save("shpt3_level", state.level);
+      renderHome();
+      renderRoutine();
+      showToast("신체 프로필과 보폭·칼로리 기준이 저장되었습니다");
+    });
+
+    document.getElementById("resetStepsBtn").addEventListener("click", () => {
+      state.steps = 0;
+      save("shpt3_steps", 0);
+      renderHome();
+      showToast("오늘 걸음수를 0으로 초기화했습니다");
+    });
+
+    document.getElementById("resetAllBtn").addEventListener("click", () => {
+      state.steps = 0;
+      state.workouts = [];
+      state.errors = { "무릎 정렬": 0, "상부 등": 0, "허리 안정성": 0 };
+      save("shpt3_steps", 0);
+      save("shpt3_workouts", []);
+      save("shpt3_errors", state.errors);
+      renderHome();
+      renderRoutine();
+      showToast("모든 운동 및 활동 기록을 초기화했습니다");
+    });
+
+    // ========================================================
+    // 9. 탭 전환
+    // ========================================================
+    function switchTab(tab) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById(`view-${tab}`).classList.add("active");
+      document.querySelector(`.nav-item[data-tab="${tab}"]`).classList.add("active");
+    }
+
+    document.querySelectorAll(".nav-item").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById("goCoachBtn").addEventListener("click", () => switchTab("coach"));
+
+    // 초기 렌더링
+    renderHome();
+    renderRoutine();
+  </script>
+</body>
+</html>
