@@ -663,6 +663,11 @@
       cursor: pointer;
     }
 
+    .haptic-btn.full {
+      grid-column: 1 / -1;
+      text-align: center;
+    }
+
     .haptic-btn:active {
       border-color: var(--cyan);
       background: rgba(0, 245, 234, 0.12);
@@ -905,13 +910,10 @@
 
         <div class="ring-wrap">
           <svg viewBox="0 0 160 160" aria-label="활동 링">
-            <!-- 외곽: 움직이기 (빨강) r=68, C=427.26 -->
             <circle class="ring-bg" cx="80" cy="80" r="68" stroke="#fa114f"></circle>
             <circle class="ring-fg" id="ringMove" cx="80" cy="80" r="68" stroke="#fa114f" stroke-dasharray="427.26" stroke-dashoffset="427.26"></circle>
-            <!-- 중간: 운동하기 (라임) r=50, C=314.16 -->
             <circle class="ring-bg" cx="80" cy="80" r="50" stroke="#a6ff00"></circle>
             <circle class="ring-fg" id="ringEx" cx="80" cy="80" r="50" stroke="#a6ff00" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
-            <!-- 내부: 바른 자세 (시안) r=32, C=201.06 -->
             <circle class="ring-bg" cx="80" cy="80" r="32" stroke="#00f5ea"></circle>
             <circle class="ring-fg" id="ringPosture" cx="80" cy="80" r="32" stroke="#00f5ea" stroke-dasharray="201.06" stroke-dashoffset="201.06"></circle>
           </svg>
@@ -1028,14 +1030,14 @@
       <div class="card">
         <div style="font-size:14px; font-weight:700; margin-bottom:6px;">ESP32 BLE 무선 연결</div>
         <div style="font-size:12px; color:var(--sub); line-height:1.6; margin-bottom:14px;">
-          안드로이드 Chrome(HTTPS)에서 <b>SmartHapticPT</b> 기기와 직접 연결합니다. 연결 후 자세 오류가 0.45초 이상 지속되면 해당 부위의 진동과 빨간 LED가 자동 작동합니다.
+          안드로이드 Chrome(HTTPS)에서 <b>SmartHapticPT</b> 기기와 직접 연결합니다. 연결 후 자세 오류가 0.45초 이상 지속되면 해당 부위의 진동과 상부 등 빨간 LED가 자동 작동합니다.
         </div>
         <button class="cta-btn" id="bleBigConnectBtn" style="margin-bottom:0;" type="button">보호대 블루투스 검색 및 연결</button>
       </div>
 
       <div class="card">
         <div style="font-size:14px; font-weight:700;">부위별 수동 진동 · LED 테스트</div>
-        <div style="font-size:12px; color:var(--sub); margin-top:4px;">시연 전 배선과 모듈 작동을 바로 점검할 수 있습니다.</div>
+        <div style="font-size:12px; color:var(--sub); margin-top:4px;">시연 전 배선과 상체 4채널 모듈 작동을 바로 점검할 수 있습니다.</div>
 
         <div class="haptic-grid">
           <button class="haptic-btn" data-cmd="B" type="button">
@@ -1044,13 +1046,17 @@
           </button>
           <button class="haptic-btn" data-cmd="W" type="button">
             <div class="ht c-red">허리 벨트 테스트 (W)</div>
-            <div class="hs">P17 진동 + P26 LED</div>
+            <div class="hs">P17 진동</div>
           </button>
-          <button class="haptic-btn" data-cmd="K" type="button">
-            <div class="ht c-cyan">양쪽 무릎 테스트 (K)</div>
-            <div class="hs">P18·19 진동 + P27·32 LED</div>
+          <button class="haptic-btn" data-cmd="L" type="button">
+            <div class="ht c-cyan">왼쪽 광배 테스트 (L)</div>
+            <div class="hs">P18 진동</div>
           </button>
-          <button class="haptic-btn" data-cmd="0" type="button">
+          <button class="haptic-btn" data-cmd="R" type="button">
+            <div class="ht c-lime">오른쪽 광배 테스트 (R)</div>
+            <div class="hs">P19 진동</div>
+          </button>
+          <button class="haptic-btn full" data-cmd="0" type="button">
             <div class="ht">전체 정지 (0)</div>
             <div class="hs">모든 진동 · LED OFF</div>
           </button>
@@ -1153,13 +1159,15 @@
     import { FilesetResolver, PoseLandmarker } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
     // ========================================================
-    // 1. 상수 및 상태 관리 (샘플값 없이 0부터 시작)
+    // 1. 상수 및 상태 관리 (기존 BLE UUID 그대로 유지)
     // ========================================================
     const BLE_SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
     const BLE_CHAR_UUID    = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
 
     const GOAL_KCAL = 600;
     const GOAL_MIN  = 45;
+
+    const DEFAULT_ERRORS = { "상부 등": 0, "허리 안정성": 0, "왼쪽 광배": 0, "오른쪽 광배": 0 };
 
     const EXERCISES = {
       squat:    { name: "바벨 스쿼트",        mets: 6.0, kcalPerRep: 0.65 },
@@ -1198,10 +1206,18 @@
       save("shpt3_steps", 0);
     }
 
+    const rawErrors = load("shpt3_errors", DEFAULT_ERRORS);
+    const cleanErrors = {
+      "상부 등": rawErrors["상부 등"] || 0,
+      "허리 안정성": rawErrors["허리 안정성"] || 0,
+      "왼쪽 광배": rawErrors["왼쪽 광배"] || 0,
+      "오른쪽 광배": rawErrors["오른쪽 광배"] || 0
+    };
+
     const state = {
       steps: load("shpt3_steps", 0),
       workouts: load("shpt3_workouts", []),
-      errors: load("shpt3_errors", { "무릎 정렬": 0, "상부 등": 0, "허리 안정성": 0 }),
+      errors: cleanErrors,
       height: load("shpt3_height", 175),
       weight: load("shpt3_weight", 75),
       level: load("shpt3_level", "중급")
@@ -1251,7 +1267,6 @@
         updatePedometerUI();
       }
 
-      // 자정 넘김 체크
       const nowDate = getTodayStr();
       if (load("shpt3_date", nowDate) !== nowDate) {
         save("shpt3_date", nowDate);
@@ -1259,13 +1274,11 @@
         save("shpt3_steps", 0);
       }
 
-      // 3축 합성 가속도 크기에서 중력 기준선 제거
       const mag = Math.sqrt(acc.x * acc.x + acc.y * acc.y + acc.z * acc.z);
       gravityEst = gravityEst * 0.9 + mag * 0.1;
       const delta = Math.abs(mag - gravityEst);
       const now = Date.now();
 
-      // 보행 충격 피크 판정 (히스테리시스 + 최소 320ms 간격)
       if (delta > 2.1 && !inStepPeak && (now - lastStepMs > 320)) {
         inStepPeak = true;
         lastStepMs = now;
@@ -1283,7 +1296,6 @@
         return;
       }
 
-      // iOS Safari 권한 요청 처리
       if (typeof DeviceMotionEvent.requestPermission === "function") {
         if (silent) {
           updatePedometerUI();
@@ -1321,7 +1333,6 @@
       else enablePedometer(false);
     });
 
-    // 안드로이드 Chrome은 별도 팝업 없이 즉시 가속도 센서 자동 시작
     enablePedometer(true);
 
     // ========================================================
@@ -1333,12 +1344,10 @@
     }
 
     function renderHome() {
-      // 오늘 운동 기록만 집계
       const todayWorkouts = state.workouts.filter(w => w.date === getTodayStr());
       const workoutKcal = todayWorkouts.reduce((s, w) => s + w.kcal, 0);
       const totalMin = todayWorkouts.reduce((s, w) => s + w.minutes, 0);
 
-      // 보폭(신장 비례) 및 걸음 소모 칼로리(체중 비례) 계산
       const strideKm = (state.height * 0.415) / 100000;
       const distKm = state.steps * strideKm;
       const stepKcal = Math.round(state.steps * 0.04 * (state.weight / 70));
@@ -1480,7 +1489,13 @@
           return;
         }
         await sendBLE(cmd, true);
-        const map = { B: "상부 등 진동·LED ON", W: "허리 벨트 진동·LED ON", K: "양쪽 무릎 진동·LED ON", "0": "전체 진동 정지" };
+        const map = {
+          B: "상부 등 진동·LED ON",
+          W: "허리 벨트 진동 ON",
+          L: "왼쪽 광배(P18) 진동 ON",
+          R: "오른쪽 광배(P19) 진동 ON",
+          "0": "전체 진동 정지"
+        };
         showToast(map[cmd]);
       });
     });
@@ -1520,7 +1535,6 @@
     let camStream = null;
     let rafId = null;
 
-    // 세션 계측 변수
     let sessionStartMs = 0;
     let sessionReps = 0;
     let repPhase = "up";
@@ -1528,12 +1542,10 @@
     let totalFrames = 0;
     let timerInterval = null;
 
-    // 3초 자동 체형 캘리브레이션
     let isCalibrating = false;
     let calibSamples = [];
     let baseline = { kneeRatio: 0.95, torsoAngle: 10 };
 
-    // EMA 스무딩 & 0.45초 디바운스
     let emaAngle = null;
     let emaKneeRatio = null;
     let pendingErr = null;
@@ -1673,11 +1685,10 @@
       const elbowR = angle3D(rs, re, rw);
       const elbowAngle = (elbowL + elbowR) / 2;
 
-      // 상체 기울기 (수직축 대비)
       const midS = { x: (ls.x + rs.x) / 2, y: (ls.y + rs.y) / 2, z: (ls.z + rs.z) / 2 };
       const midH = { x: (lh.x + rh.x) / 2, y: (lh.y + rh.y) / 2, z: (lh.z + rh.z) / 2 };
       const dx = midS.x - midH.x;
-      const dy = midH.y - midS.y; // world 좌표는 아래가 +y
+      const dy = midH.y - midS.y;
       const dz = midS.z - midH.z;
       const torsoAngle = (Math.atan2(Math.hypot(dx, dz), Math.max(0.05, dy)) * 180) / Math.PI;
 
@@ -1690,12 +1701,10 @@
         return { angle: Math.round(kneeAngle), err: null };
       }
 
-      // EMA 스무딩 적용
       const rawMainAngle = currentEx === "squat" ? kneeAngle : currentEx === "deadlift" ? hipAngle : elbowAngle;
       emaAngle = emaAngle === null ? rawMainAngle : emaAngle * 0.7 + rawMainAngle * 0.3;
       emaKneeRatio = emaKneeRatio === null ? kneeRatio : emaKneeRatio * 0.7 + kneeRatio * 0.3;
 
-      // 자동 횟수(Rep) 카운트
       const downTh = currentEx === "squat" ? 112 : currentEx === "deadlift" ? 128 : 95;
       const upTh   = currentEx === "squat" ? 155 : currentEx === "deadlift" ? 160 : 152;
 
@@ -1708,38 +1717,44 @@
         speak(`${sessionReps}회`, true);
       }
 
-      // 종목별 3D 자세 오류 판정
+      // 종목별 3D 상체 4채널(B: 상부 등, W: 허리, L: 왼쪽 광배, R: 오른쪽 광배) 판정
+      // MediaPipe world 좌표계는 아래쪽이 +y 이므로 ls.y > rs.y 이면 왼쪽 어깨 처짐(L)
       let err = null;
-      const shoulderDiff = Math.abs(ls.y - rs.y);
+      const shoulderSlope = ls.y - rs.y;
+      const elbowSlope = le.y - re.y;
       const hipDiff = Math.abs(lh.y - rh.y);
 
       if (currentEx === "squat") {
         if (emaAngle < 145) {
-          if (emaKneeRatio < Math.min(0.75, baseline.kneeRatio * 0.8)) {
-            err = { cmd: "K", key: "무릎 정렬", msg: "무릎이 안쪽으로 모입니다. 바깥으로 열어주세요." };
-          } else if (torsoAngle > baseline.torsoAngle + 36 || shoulderDiff > 0.075) {
-            err = { cmd: "B", key: "상부 등", msg: "상체가 숙여졌거나 어깨가 기울었습니다. 가슴을 펴세요." };
+          if (torsoAngle > baseline.torsoAngle + 36) {
+            err = { cmd: "B", key: "상부 등", msg: "상체가 숙여졌습니다. 가슴을 펴세요." };
+          } else if (shoulderSlope > 0.055) {
+            err = { cmd: "L", key: "왼쪽 광배", msg: "왼쪽 어깨가 처졌습니다. 왼쪽 광배에 힘을 주세요." };
+          } else if (shoulderSlope < -0.055) {
+            err = { cmd: "R", key: "오른쪽 광배", msg: "오른쪽 어깨가 처졌습니다. 오른쪽 광배에 힘을 주세요." };
           } else if (hipDiff > 0.065) {
             err = { cmd: "W", key: "허리 안정성", msg: "골반과 허리 수평을 맞추고 코어에 힘을 주세요." };
           }
         }
       } else if (currentEx === "deadlift") {
         if (emaAngle < 155) {
-          if (torsoAngle > 72 || shoulderDiff > 0.07) {
+          if (torsoAngle > 72) {
             err = { cmd: "B", key: "상부 등", msg: "등이 말리지 않게 견갑골을 고정하세요." };
+          } else if (shoulderSlope > 0.055) {
+            err = { cmd: "L", key: "왼쪽 광배", msg: "왼쪽 광배 긴장이 풀렸습니다. 왼쪽 겨드랑이를 조이세요." };
+          } else if (shoulderSlope < -0.055) {
+            err = { cmd: "R", key: "오른쪽 광배", msg: "오른쪽 광배 긴장이 풀렸습니다. 오른쪽 겨드랑이를 조이세요." };
           } else if (hipDiff > 0.06) {
             err = { cmd: "W", key: "허리 안정성", msg: "허리가 꺾이지 않게 복압을 유지하세요." };
-          } else if (kneeAngle < 130) {
-            err = { cmd: "K", key: "무릎 정렬", msg: "무릎을 과도하게 굽히지 말고 정렬을 유지하세요." };
           }
         }
       } else if (currentEx === "press") {
-        if (shoulderDiff > 0.06 || Math.abs(le.y - re.y) > 0.09) {
-          err = { cmd: "B", key: "상부 등", msg: "양쪽 어깨와 팔꿈치 높이를 수평으로 맞추세요." };
+        if (shoulderSlope > 0.05 || elbowSlope > 0.085) {
+          err = { cmd: "L", key: "왼쪽 광배", msg: "왼쪽 팔과 어깨가 처졌습니다. 왼쪽 광배로 받쳐주세요." };
+        } else if (shoulderSlope < -0.05 || elbowSlope < -0.085) {
+          err = { cmd: "R", key: "오른쪽 광배", msg: "오른쪽 팔과 어깨가 처졌습니다. 오른쪽 광배로 받쳐주세요." };
         } else if (torsoAngle > baseline.torsoAngle + 18) {
           err = { cmd: "W", key: "허리 안정성", msg: "허리가 뒤로 젖혀지지 않게 코어를 잡으세요." };
-        } else if (kneeAngle < 150) {
-          err = { cmd: "K", key: "무릎 정렬", msg: "하체를 단단히 고정하고 반동을 줄이세요." };
         }
       }
 
@@ -1975,11 +1990,9 @@
       c.height = 1120;
       const g = c.getContext("2d");
 
-      // OLED 블랙 배경
       g.fillStyle = "#000000";
       g.fillRect(0, 0, c.width, c.height);
 
-      // 카드 프레임
       g.fillStyle = "#141417";
       g.strokeStyle = "#2b2b32";
       g.lineWidth = 3;
@@ -1988,7 +2001,6 @@
       g.fill();
       g.stroke();
 
-      // 타이틀
       g.fillStyle = "#a6ff00";
       g.font = "800 30px Pretendard, sans-serif";
       g.fillText("SMART HAPTIC PT · 오운완 인증", 96, 130);
@@ -1997,7 +2009,6 @@
       g.font = "600 24px Pretendard, sans-serif";
       g.fillText(getTodayStr().replace(/-/g, "."), 96, 170);
 
-      // 수치 계산
       const todayWorkouts = state.workouts.filter(w => w.date === getTodayStr());
       const workoutKcal = todayWorkouts.reduce((s, w) => s + w.kcal, 0);
       const totalMin = todayWorkouts.reduce((s, w) => s + w.minutes, 0);
@@ -2007,7 +2018,6 @@
         ? Math.round(todayWorkouts.reduce((s, w) => s + w.posture, 0) / todayWorkouts.length)
         : 0;
 
-      // 3중 활동 링 그리기
       const cx = 450, cy = 445;
       const rings = [
         { r: 170, color: "#fa114f", pct: Math.min(1, moveKcal / GOAL_KCAL) },
@@ -2031,7 +2041,6 @@
         }
       });
 
-      // 하단 요약 수치
       const rows = [
         { label: "움직이기", val: `${moveKcal} KCAL`, color: "#fa114f" },
         { label: "오늘 걸음수", val: `${state.steps.toLocaleString()} 걸음`, color: "#00f5ea" },
@@ -2082,7 +2091,7 @@
       document.getElementById("routineBody").innerHTML = `
         <tr><td>워밍업</td><td>고관절 스트레칭 · 데드버그</td><td class="num">3×10</td><td>코어 활성화</td></tr>
         <tr><td>메인</td><td>고블릿 스쿼트 (AI 코칭)</td><td class="num">4×12</td><td>3D 정렬 학습</td></tr>
-        <tr><td>보강</td><td>글루트 브릿지 · 버드독</td><td class="num">3×15</td><td>${focus} 강화</td></tr>
+        <tr><td>보강</td><td>랫풀다운 · 버드독</td><td class="num">3×15</td><td>${focus} 강화</td></tr>
       `;
 
       const kcal = Math.round(state.weight * 31);
@@ -2120,7 +2129,7 @@
     document.getElementById("resetAllBtn").addEventListener("click", () => {
       state.steps = 0;
       state.workouts = [];
-      state.errors = { "무릎 정렬": 0, "상부 등": 0, "허리 안정성": 0 };
+      state.errors = { ...DEFAULT_ERRORS };
       save("shpt3_steps", 0);
       save("shpt3_workouts", []);
       save("shpt3_errors", state.errors);
